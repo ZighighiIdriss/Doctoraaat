@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 @Data
 public class AuthUser {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private String password;
     private LocalDateTime lastLogin;

@@ -71,37 +71,55 @@ public class ProfesseurController {
         public String numSOM;
         public Integer nombreEncadrer;
         public Integer nombreProposer;
-        public Long etablissementId;
+        public String etablissementId;
         public Long laboratoireId;
         public Integer userId;
     }
 
     @PostMapping("/{userId}/profile")
     public ResponseEntity<?> completeProfile(@PathVariable Integer userId, @RequestBody ProfileRequest req) {
-        Optional<AuthUser> uOpt = authUserRepository.findById(userId);
-        if (uOpt.isEmpty()) return ResponseEntity.notFound().build();
+        try {
+            Optional<AuthUser> uOpt = authUserRepository.findById(userId);
+            if (uOpt.isEmpty()) return ResponseEntity.notFound().build();
 
-        Professeur p = new Professeur();
-        p.setUser(uOpt.get());
-        p.setCin(req.cin);
-        p.setTelProfesseur(req.telProfesseur);
-        p.setPathPhoto(req.pathPhoto);
-        p.setGrade(req.grade);
-        p.setNumSOM(req.numSOM);
-        p.setNombreEncadrer(req.nombreEncadrer);
-        p.setNombreProposer(req.nombreProposer);
+            Professeur p = new Professeur();
+            p.setUser(uOpt.get());
+            p.setCin(req.cin);
+            p.setTelProfesseur(req.telProfesseur);
+            p.setPathPhoto(req.pathPhoto);
+            p.setGrade(req.grade);
+            p.setNumSOM(req.numSOM);
+            p.setNombreEncadrer(req.nombreEncadrer);
+            p.setNombreProposer(req.nombreProposer);
 
-        if (req.etablissementId != null) {
-            Optional<com.example.demo.models.professeur.Etablissement> eOpt = etablissementRepository.findById(req.etablissementId);
-            eOpt.ifPresent(p::setEtablissement);
+            // L'établissement est obligatoire (nullable = false)
+            if (req.etablissementId == null || req.etablissementId.isEmpty()) {
+                return ResponseEntity.badRequest().body("etablissementId est requis");
+            }
+            
+            // Utiliser la méthode personnalisée findByIdEtablissement
+            Optional<com.example.demo.models.professeur.Etablissement> eOpt = 
+                etablissementRepository.findByIdEtablissement(req.etablissementId);
+            if (eOpt.isEmpty()) {
+                return ResponseEntity.badRequest().body("Établissement avec l'ID '" + req.etablissementId + "' non trouvé");
+            }
+            p.setEtablissement(eOpt.get());
+
+            // Le laboratoire est optionnel
+            if (req.laboratoireId != null) {
+                Optional<Laboratoire> lOpt = laboratoireRepository.findById(req.laboratoireId);
+                if (lOpt.isEmpty()) {
+                    return ResponseEntity.badRequest().body("Laboratoire avec l'ID '" + req.laboratoireId + "' non trouvé");
+                }
+                lOpt.ifPresent(p::setLaboratoire);
+            }
+
+            Professeur saved = professeurRepository.save(p);
+            return ResponseEntity.ok(saved);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body("Erreur: " + e.getMessage());
         }
-        if (req.laboratoireId != null) {
-            Optional<Laboratoire> lOpt = laboratoireRepository.findById(req.laboratoireId);
-            lOpt.ifPresent(p::setLaboratoire);
-        }
-
-        Professeur saved = professeurRepository.save(p);
-        return ResponseEntity.ok(saved);
     }
 
     @GetMapping("/by-user/{userId}")

@@ -197,7 +197,7 @@ public class ProfesseurController {
         p.setCin(req.cin);
         p.setTelProfesseur(req.telProfesseur);
         if (req.etablissementId != null) {
-            etablissementRepository.findById(req.etablissementId).ifPresent(p::setEtablissement);
+            etablissementRepository.findByIdEtablissement(req.etablissementId).ifPresent(p::setEtablissement);
         }
         if (req.laboratoireId != null) {
             laboratoireRepository.findById(req.laboratoireId).ifPresent(p::setLaboratoire);
